@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Mira</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="description" content="Laser tag dal vivo con la fotocamera del telefono. Gioca con gli amici nello stesso posto.">
+<meta name="theme-color" content="#9fdcec">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mira">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icona-180.png">
+<link rel="icon" href="icona-180.png">
+<link rel="preload" href="vendor/fonts/sofia-sans-extra-condensed-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-screen="home">
+
+<video id="cam" playsinline muted autoplay disablepictureinpicture></video>
+<canvas id="gl"></canvas>
+
+<main id="home" class="screen">
+  <header>
+    <h1>Mira</h1>
+    <p>Laser tag dal vivo: la stanza è il campo, i tuoi amici sono i bersagli.</p>
+  </header>
+  <div id="slot" aria-hidden="true"></div>
+  <form id="setup" autocomplete="off">
+    <p id="invite" hidden>Ti aspettano nella partita <b></b></p>
+    <label class="field">Il tuo nome
+      <input id="nick" maxlength="14" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
+    </label>
+    <fieldset>
+      <legend>Colore della tua maglia: <span id="colorname"></span></legend>
+      <div class="swatches" id="swHome"></div>
+      <p class="hint">Serve a distinguervi quando giocate in più di due.</p>
+    </fieldset>
+    <button id="create" class="big" type="button">Crea partita</button>
+    <div class="join">
+      <input id="code" maxlength="5" placeholder="Codice" aria-label="Codice partita" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false">
+      <button id="join" class="mid" type="button">Entra</button>
+    </div>
+    <button id="train" class="text" type="button">Allenati da solo con i droni</button>
+    <p class="note">Il video non lascia mai il telefono. Nome, punteggi e partita spariscono quando chiudi.</p>
+  </form>
+</main>
+
+<section id="lobby" class="screen">
+  <div class="invitebox">
+    <p>Codice partita</p>
+    <strong id="lcode"></strong>
+    <div id="qr"></div>
+    <button id="share" class="mid" type="button">Invita amici</button>
+  </div>
+  <div class="roster">
+    <h2 id="ltitle">In sala</h2>
+    <ul id="players"></ul>
+    <p id="dup" class="warn" hidden>Due maglie uguali: in più di due giocatori il mirino può confondervi.</p>
+    <details id="recolor"><summary>Cambia colore maglia</summary><div class="swatches" id="swLobby"></div></details>
+    <div id="hostbox">
+      <div class="seg" id="mins" role="group" aria-label="Durata"><button type="button" data-m="3">3 min</button><button type="button" data-m="5">5 min</button><button type="button" data-m="10">10 min</button></div>
+      <button id="start" class="big" type="button">Inizia</button>
+    </div>
+    <p id="lwait" class="hint"></p>
+    <p class="note">Giocate in un posto sicuro, lontano da strade e scale. Inquadrate solo chi sta giocando.</p>
+    <button id="lleave" class="text" type="button">Esci</button>
+  </div>
+</section>
+
+<section id="hud" aria-live="off">
+  <div id="edge"></div>
+  <div id="touch"></div>
+  <div id="cross"><i></i><i></i><i></i><i></i><b></b></div>
+  <div id="mark"><svg viewBox="0 0 40 40"><path d="M6 6l9 9M34 6l-9 9M6 34l9-9M34 34l-9-9"/></svg><span id="sum"></span></div>
+  <div id="lockname"></div>
+  <button id="quit" class="round small" type="button" aria-label="Esci"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <button id="mute" class="round small" type="button" aria-label="Suono"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5V5.5L7.5 9.5z"/><path class="on" d="M15.5 9a4.2 4.2 0 010 6M18 6.5a8 8 0 010 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+  <div id="clock"></div>
+  <ol id="rank"></ol>
+  <div id="feed"></div>
+  <div id="life"><span id="hpn">200</span><div><i id="hpb"></i></div></div>
+  <button id="aim" class="round" type="button" aria-label="Mira"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5"/></svg></button>
+  <button id="reload" class="round" type="button" aria-label="Ricarica"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 11-2.3-5.2M17.5 3v4.3h-4.3"/></svg></button>
+  <div id="pips"></div>
+  <div id="trigger" aria-hidden="true"><i></i></div>
+  <div id="arrowL" class="arrow"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></div>
+  <div id="arrowR" class="arrow"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></div>
+  <div id="notice"></div>
+  <div id="center"><strong></strong><span></span></div>
+</section>
+
+<section id="end" class="screen">
+  <h2 id="etitle"></h2>
+  <table><thead><tr><th>Giocatore</th><th>Eliminazioni</th><th>Subite</th></tr></thead><tbody id="etable"></tbody></table>
+  <div class="row"><button id="again" class="big" type="button">Rivincita</button><button id="tolobby" class="mid" type="button">Torna in sala</button></div>
+  <p id="ewait" class="hint"></p>
+  <button id="eleave" class="text" type="button">Esci</button>
+</section>
+
+<div id="sheet" role="alertdialog" aria-modal="true" hidden><div><h2></h2><p></p><div class="row"><button id="sok" class="mid" type="button">Va bene</button><button id="sno" class="text" type="button">Annulla</button></div></div></div>
+
+<noscript>Per giocare serve JavaScript attivo.</noscript>
+<script src="vendor/peerjs.min.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+Mira usa questi componenti, inclusi nella cartella vendor:
+- three.js 0.180 (licenza MIT, (c) three.js authors)
+- PeerJS 1.5.4 (licenza MIT, (c) Michelle Bu, Eric Zhang e altri)
+- qrcode-generator (licenza MIT, (c) Kazuhiko Arase)
+- MediaPipe Tasks Vision 0.10.21 e modello EfficientDet-Lite0 (licenza Apache 2.0, (c) The MediaPipe Authors)
+- Sofia Sans e Sofia Sans Extra Condensed (SIL Open Font License 1.1)
+Testo delle licenze: opensource.org/license/mit, apache.org/licenses/LICENSE-2.0, openfontlicense.org
